@@ -1,6 +1,6 @@
 # Buffer Tank Monitor — firmware
 
-Zephyr firmware for an ESP32-S3 that takes **Readings** of a heating **Buffer Tank** and delivers them to an MQTT **Broker**. Vocabulary: [`GLOSSARY.md`](GLOSSARY.md). Decisions: [`docs/adr/`](docs/adr/). Spec: [`.scratch/buffer-tank-firmware/spec.md`](.scratch/buffer-tank-firmware/spec.md).
+Zephyr firmware for an ESP32-S3 that takes **Readings** of a heating **Buffer Tank** and delivers them to an MQTT **Broker**. Vocabulary: [`GLOSSARY.md`](GLOSSARY.md). Decisions: [`docs/adr/`](docs/adr/). Spec and tickets: [issue #9](https://github.com/dobla-lab/heating-buffer-monitor/issues/9) and its sub-issues.
 
 ## Dev container
 

@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-Issues are tracked as local markdown files under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
+Issues and specs are tracked as GitHub issues in `dobla-lab/heating-buffer-monitor` (via `gh`). See `docs/agents/issue-tracker.md`.
 
 ### Domain docs
 
