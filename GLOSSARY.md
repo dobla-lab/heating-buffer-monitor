@@ -30,6 +30,10 @@ _Avoid_: Sensor, probe, channel
 The temperatures taken at all **Measuring Points** at one moment in wall-clock time; a **Measuring Point** whose temperature could not be taken is recorded as missing.
 _Avoid_: Sample, measurement, data point
 
+**Failed Measuring Point**:
+A **Measuring Point** whose temperature could not be taken for a **Reading**; that **Reading** records it as missing.
+_Avoid_: Broken sensor, dead probe, error value
+
 ## Delivery
 
 **Reading Buffer**:
@@ -55,9 +59,9 @@ _Avoid_: Alert, prediction, forecast
 ## Simulation
 
 **Simulation**:
-Running the firmware without the real board, with every **Measuring Point** fed by the **Tank Model** instead of a physical probe.
+Running the firmware without the real board, with every **Measuring Point** fed by the **Simulated Tank** instead of a physical probe.
 _Avoid_: Simulation mode, emulation, demo mode
 
-**Tank Model**:
-A simplified stand-in for the **Buffer Tank** that produces layered temperatures, heats up during each **Firing** and cools down afterwards.
-_Avoid_: Fake sensor, mock, simulator
+**Simulated Tank**:
+A simplified stand-in for the **Buffer Tank**, existing only in the **Simulation**, that produces layered temperatures, heats up during each **Firing** and cools down afterwards.
+_Avoid_: Tank Model, fake sensor, mock, simulator
