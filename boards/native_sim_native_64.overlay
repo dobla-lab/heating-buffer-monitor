@@ -1,0 +1,19 @@
+/*
+ * Simulation flash: native_sim's 2 MiB sim flash has its upper 1 MiB free
+ * (the board's partitions end at 0x100000). It becomes the Reading Buffer.
+ *
+ * The sim flash is backed by flash.bin in the launch directory and is kept
+ * across launches; pass --flash_erase to start empty (ADR-0003).
+ *
+ * File name matches the board target native_sim/native/64 (spec).
+ */
+
+&flash0 {
+	partitions {
+		reading_buffer_partition: partition@100000 {
+			compatible = "zephyr,mapped-partition";
+			label = "reading-buffer";
+			reg = <0x00100000 DT_SIZE_M(1)>;
+		};
+	};
+};

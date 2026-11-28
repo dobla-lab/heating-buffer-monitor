@@ -1,0 +1,42 @@
+# Buffer Tank Monitor — firmware
+
+Zephyr firmware for an ESP32-S3 that takes **Readings** of a heating **Buffer Tank** and delivers them to an MQTT **Broker**. Vocabulary: [`GLOSSARY.md`](GLOSSARY.md). Decisions: [`docs/adr/`](docs/adr/). Spec: [`.scratch/buffer-tank-firmware/spec.md`](.scratch/buffer-tank-firmware/spec.md).
+
+## Dev container
+
+Building and the **Simulation** run in a Linux container (ADR-0003). Open the repo in VS Code and choose **Reopen in Container**, or use the CLI:
+
+```sh
+docker compose up -d
+docker compose exec dev bash .devcontainer/post-create.sh   # first time only
+docker compose exec dev bash
+```
+
+The west workspace (Zephyr v4.5.0 + Espressif HAL) is created in the `zephyr-workspace` volume at `/work`, with this repo at `/work/heating-buffer-monitor`.
+
+A Mosquitto Broker runs alongside it at `mosquitto:1883` (from the Mac: `localhost:1883`). Username `heating`, password `heating-dev`. Override them with `MQTT_USERNAME`/`MQTT_PASSWORD`.
+
+## Build and run
+
+Inside the container:
+
+```sh
+# Simulation
+west build -p -b native_sim/native/64 -d build/sim
+build/sim/zephyr/zephyr.exe
+
+# Hardware (ESP32-S3-DevKitC-1 N16R8)
+west build -p -b esp32s3_devkitc/esp32s3/procpu -d build/esp32s3
+```
+
+The Simulation uses the 64-bit `native_sim` variant because the arm64 container has no 32-bit x86 toolchain.
+
+Flash from the macOS host over USB (the image goes at offset 0, Simple Boot):
+
+```sh
+esptool --chip esp32s3 --port /dev/cu.usbmodem* write_flash 0x0 build/esp32s3/zephyr/zephyr.bin
+```
+
+## Local settings
+
+Wi-Fi and Broker settings are compile-time Kconfig. Copy `secrets.conf.example` to `secrets.conf` (git-ignored) and fill it in; the build picks it up automatically.

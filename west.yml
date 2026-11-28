@@ -1,0 +1,22 @@
+# West manifest for the Buffer Tank firmware (workspace application, T2 topology).
+#
+# This repository is the manifest repository. `west init -l` from the parent
+# directory makes that directory the west workspace; Zephyr and the modules
+# listed below are checked out next to this repository.
+
+manifest:
+  self:
+    path: heating-buffer-monitor
+
+  remotes:
+    - name: zephyrproject-rtos
+      url-base: https://github.com/zephyrproject-rtos
+
+  projects:
+    - name: zephyr
+      remote: zephyrproject-rtos
+      revision: v4.5.0
+      import:
+        # Only the Espressif HAL; every other Zephyr module stays out of the workspace.
+        name-allowlist:
+          - hal_espressif

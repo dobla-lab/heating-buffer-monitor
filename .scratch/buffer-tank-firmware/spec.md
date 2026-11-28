@@ -10,13 +10,15 @@ Zephyr firmware for an ESP32-S3 that takes a **Reading** of the **Buffer Tank** 
 
 | | Simulation | Hardware |
 |---|---|---|
-| Board | `native_sim` (in Linux dev container) | `esp32s3_devkitc/esp32s3/procpu` (DevKitC-1, N16R8) |
+| Board | `native_sim/native/64` (in Linux dev container) | `esp32s3_devkitc/esp32s3/procpu` (DevKitC-1, N16R8) |
 | Sensors | `heating,sim-temperature` driven by the **Tank Model** | 3× DS18B20, 3-wire, `zephyr,w1-gpio` on GPIO 4, 4.7 kΩ pull-up |
 | Network | Native offloaded sockets, Mosquitto container | Wi-Fi, Mosquitto in home network |
 | Reading interval | 10 s (Tank Model advances 5 min per Reading) | 300 s, aligned to wall-clock 5-minute marks |
-| Flash | sim flash, wiped at every start (ADR-0003) | 16 MB, layout below |
+| Flash | sim flash in `flash.bin`, kept across launches; `--flash_erase` empties it (ADR-0003) | 16 MB, layout below |
 
 PSRAM stays disabled on hardware (Octal PSRAM occupies GPIO 35–37).
+
+The Simulation uses the 64-bit `native_sim` variant: the 32-bit default needs x86 multilib, which the arm64 dev container (Apple Silicon host) does not have.
 
 ## Architecture (zbus)
 
@@ -44,6 +46,8 @@ PSRAM stays disabled on hardware (Octal PSRAM occupies GPIO 35–37).
 | settings | 64 KB |
 | reading_buffer | 1 MB |
 | free | remainder |
+
+Also kept: Espressif `sys` (64 KB after MCUboot) and a 64 KB `slot0_appcpu` placeholder that the Zephyr ESP32-S3 SoC code requires. Offsets live in `boards/esp32s3_devkitc_esp32s3_procpu.overlay`.
 
 USB flashing only for now; layout is MCUboot-ready for later OTA.
 

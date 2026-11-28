@@ -13,3 +13,8 @@ Blocked by: 02
 - Tests pass in the container.
 
 ## Comments
+
+### 2026-11-28 — note from 01 (Claude)
+
+ADR-0003 is corrected: native_sim keeps `flash.bin` across launches on v4.5.0, and `--flash_erase` empties it. In-process re-init is still a good way to test restart recovery under Twister. A real simulator restart is now possible too, for a manual check.
+

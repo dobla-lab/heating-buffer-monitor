@@ -1,0 +1,83 @@
+/*
+ * Hardware flash layout for the ESP32-S3-DevKitC-1 N16R8 (16 MiB flash).
+ *
+ * Replaces the board's default 8 MiB AMP table with the layout from the spec:
+ *
+ *   0x000000  mcuboot          64 KiB
+ *   0x010000  sys              64 KiB   Espressif-reserved (virtual eFuse)
+ *   0x020000  slot0             4 MiB   image-0 (code partition)
+ *   0x420000  slot1             4 MiB   image-1
+ *   0x820000  settings         64 KiB
+ *   0x830000  reading_buffer    1 MiB
+ *   0x930000  slot0_appcpu     64 KiB   required label, see below
+ *   0x940000  free            ~6.8 MiB  up to 0x1000000
+ *
+ * MCUboot-ready for a later OTA; for now the image is flashed over USB with
+ * the Simple Boot method.
+ *
+ * slot0_appcpu_partition: soc/espressif/esp32s3/esp32s3-mp.c references this
+ * label even when the APPCPU is unused, so the build fails without it. It is
+ * kept small because this firmware does not run an APPCPU image.
+ */
+
+/ {
+	chosen {
+		zephyr,code-partition = &slot0_partition;
+		zephyr,settings-partition = &settings_partition;
+	};
+};
+
+&flash0 {
+	reg = <0x0 DT_SIZE_M(16)>;
+	ranges = <0x0 0x0 DT_SIZE_M(16)>;
+
+	/delete-node/ partitions;
+
+	partitions {
+		ranges;
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		boot_partition: partition@0 {
+			compatible = "zephyr,mapped-partition";
+			label = "mcuboot";
+			reg = <0x00000000 DT_SIZE_K(64)>;
+		};
+
+		sys_partition: partition@10000 {
+			compatible = "zephyr,mapped-partition";
+			label = "sys";
+			reg = <0x00010000 DT_SIZE_K(64)>;
+		};
+
+		slot0_partition: partition@20000 {
+			compatible = "zephyr,mapped-partition";
+			label = "image-0";
+			reg = <0x00020000 DT_SIZE_M(4)>;
+		};
+
+		slot1_partition: partition@420000 {
+			compatible = "zephyr,mapped-partition";
+			label = "image-1";
+			reg = <0x00420000 DT_SIZE_M(4)>;
+		};
+
+		settings_partition: partition@820000 {
+			compatible = "zephyr,mapped-partition";
+			label = "settings";
+			reg = <0x00820000 DT_SIZE_K(64)>;
+		};
+
+		reading_buffer_partition: partition@830000 {
+			compatible = "zephyr,mapped-partition";
+			label = "reading-buffer";
+			reg = <0x00830000 DT_SIZE_M(1)>;
+		};
+
+		slot0_appcpu_partition: partition@930000 {
+			compatible = "zephyr,mapped-partition";
+			label = "image-0-appcpu";
+			reg = <0x00930000 DT_SIZE_K(64)>;
+		};
+	};
+};

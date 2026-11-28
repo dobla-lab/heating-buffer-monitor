@@ -1,0 +1,48 @@
+# Dev environment: the Zephyr CI image for building and running the
+# Simulation, plus a Mosquitto Broker with username/password auth.
+#
+# Used by .devcontainer/devcontainer.json; also works standalone:
+#   docker compose up -d && docker compose exec dev bash
+
+name: heating-buffer-monitor
+
+services:
+  dev:
+    # Same image Zephyr v4.5.0's own CI uses (multi-arch: amd64 + arm64).
+    image: ghcr.io/zephyrproject-rtos/ci:v0.29.4
+    user: user
+    command: sleep infinity
+    init: true
+    working_dir: /work/heating-buffer-monitor
+    volumes:
+      # West workspace (zephyr/, modules/, .west/) lives in a named volume, so it
+      # survives container rebuilds and stays off the macOS bind mount.
+      - zephyr-workspace:/work
+      # This repository, as the workspace's manifest repository.
+      - .:/work/heating-buffer-monitor
+    depends_on:
+      - mosquitto
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    environment:
+      MQTT_USERNAME: ${MQTT_USERNAME:-heating}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-heating-dev}
+    # The password file is generated at start from the variables above, so no
+    # hashed secret is committed. Dev-only credentials.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        mosquitto_passwd -c -b /mosquitto/data/passwd "$$MQTT_USERNAME" "$$MQTT_PASSWORD"
+        chown mosquitto:mosquitto /mosquitto/data/passwd
+        chmod 0600 /mosquitto/data/passwd
+        exec mosquitto -c /mosquitto/config/mosquitto.conf
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    ports:
+      # Reachable from the macOS host too (e.g. mosquitto_sub, MQTT Explorer).
+      - "1883:1883"
+
+volumes:
+  zephyr-workspace:
