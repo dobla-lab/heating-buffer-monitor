@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  A Measuring Point: one fixed height on the Buffer Tank where a temperature
+  is taken. The build requires exactly one node per position.
+
+  Example:
+
+    measuring-point-top {
+      compatible = "heating,measuring-point";
+      position = "top";
+      sensor = <&ds18b20_top>;
+      rom-id = [28 ff 64 1e 0f 12 34 56];
+    };
+
+compatible: "heating,measuring-point"
+
+properties:
+  position:
+    type: string
+    required: true
+    enum:
+      - "top"
+      - "middle"
+      - "bottom"
+    description: Height of the Measuring Point. The order matches enum measuring_point_position.
+
+  sensor:
+    type: phandle
+    required: true
+    description: |
+      Temperature sensor of this Measuring Point. It must support the
+      SENSOR_CHAN_AMBIENT_TEMP channel.
+
+  rom-id:
+    type: uint8-array
+    description: |
+      1-Wire ROM id (8 bytes) of the DS18B20 at this Measuring Point, on the
+      hardware only.

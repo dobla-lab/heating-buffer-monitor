@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  Temperature sensor of the Simulation, fed by the Simulated Tank. Its
+  Measuring Point is the heating,measuring-point node that references it,
+  so exactly one such node must reference each instance.
+
+compatible: "heating,sim-temperature"
+
+include: sensor-device.yaml

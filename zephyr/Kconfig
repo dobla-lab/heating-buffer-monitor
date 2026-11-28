@@ -1,0 +1,76 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Kconfig of the heating_buffer_monitor Zephyr module (zephyr/module.yml).
+
+config APP_SENSOR_TASK
+	bool "Sensor task"
+	default y if DT_HAS_HEATING_MEASURING_POINT_ENABLED
+	select SENSOR
+	select ZBUS
+	help
+	  Takes a Reading of every heating,measuring-point node at each
+	  interval and publishes it on the zbus channel `reading`. The build
+	  fails unless there is exactly one Measuring Point per position.
+
+if APP_SENSOR_TASK
+
+config APP_READING_INTERVAL_S
+	int "Reading interval in seconds"
+	default 10 if BOARD_NATIVE_SIM
+	default 300
+	range 1 86400
+	help
+	  Seconds between two Readings: 300 (5 minutes) on the hardware, 10
+	  in the Simulation, where the Simulated Tank's time runs faster.
+
+config APP_SENSOR_TASK_STACK_SIZE
+	int "Sensor task stack size"
+	default 2048
+	help
+	  Stack size of the sensor task thread, in bytes.
+
+config APP_SENSOR_TASK_PRIORITY
+	int "Sensor task priority"
+	default 7
+	help
+	  Preemptive thread priority of the sensor task.
+
+endif # APP_SENSOR_TASK
+
+config SIM_TEMPERATURE
+	bool "Simulated temperature sensor (heating,sim-temperature)"
+	default y
+	depends on DT_HAS_HEATING_SIM_TEMPERATURE_ENABLED
+	depends on SENSOR
+	select SIMULATED_TANK
+	help
+	  Sensor driver of the Simulation: each instance asks the Simulated
+	  Tank for the temperature at its Measuring Point.
+
+config SIMULATED_TANK
+	bool "Simulated Tank"
+	help
+	  The stand-in for the Buffer Tank that feeds every Measuring Point in
+	  the Simulation. Built only in the Simulation: the build fails if it is
+	  enabled for any other target.
+
+if SIMULATED_TANK
+
+config SIMULATED_TANK_TIME_SCALE
+	int "Tank time per uptime"
+	default 30
+	range 1 100000
+	help
+	  The Simulated Tank's time runs this many times faster than uptime.
+	  30 turns the Simulation's 10 s Reading interval into 5 minutes of
+	  tank time.
+
+config SIMULATED_TANK_SHELL
+	bool "Shell commands for the Simulated Tank"
+	default y
+	depends on SHELL
+	help
+	  "tank set <position> <°C>" sets a temperature once; "tank fail
+	  <position> [off]" keeps a Measuring Point failed until switched off.
+
+endif # SIMULATED_TANK

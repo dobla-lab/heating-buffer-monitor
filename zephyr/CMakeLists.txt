@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# CMake of the heating_buffer_monitor Zephyr module (zephyr/module.yml).
+
+set(HBM_DIR ${CMAKE_CURRENT_LIST_DIR}/..)
+
+zephyr_include_directories(${HBM_DIR}/include)
+
+if(CONFIG_SIMULATED_TANK AND NOT CONFIG_ARCH_POSIX)
+  message(FATAL_ERROR
+    "The Simulated Tank exists only in the Simulation (native_sim), "
+    "but CONFIG_SIMULATED_TANK is enabled for ${BOARD}.")
+endif()
+
+if(CONFIG_APP_SENSOR_TASK)
+  zephyr_library_named(app_sensor_task)
+  zephyr_library_sources(${HBM_DIR}/lib/sensor_task.c)
+endif()
+
+if(CONFIG_SIMULATED_TANK)
+  zephyr_library_named(simulated_tank)
+  zephyr_library_sources(${HBM_DIR}/lib/simulated_tank/simulated_tank.c)
+  zephyr_library_sources_ifdef(CONFIG_SIMULATED_TANK_SHELL
+    ${HBM_DIR}/lib/simulated_tank/simulated_tank_shell.c)
+endif()
+
+if(CONFIG_SIM_TEMPERATURE)
+  zephyr_library_named(sim_temperature)
+  zephyr_library_sources(${HBM_DIR}/drivers/sensor/sim_temperature/sim_temperature.c)
+endif()

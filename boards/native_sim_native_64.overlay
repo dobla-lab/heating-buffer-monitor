@@ -5,8 +5,43 @@
  * The sim flash is backed by flash.bin in the launch directory and is kept
  * across launches; pass --flash_erase to start empty (ADR-0003).
  *
+ * Measuring Points: each one is fed by a heating,sim-temperature sensor,
+ * which asks the Simulated Tank for its position's temperature.
+ *
  * File name matches the board target native_sim/native/64 (spec).
  */
+
+/ {
+	sim_temperature_top: sim-temperature-top {
+		compatible = "heating,sim-temperature";
+	};
+
+	sim_temperature_middle: sim-temperature-middle {
+		compatible = "heating,sim-temperature";
+	};
+
+	sim_temperature_bottom: sim-temperature-bottom {
+		compatible = "heating,sim-temperature";
+	};
+
+	measuring-point-top {
+		compatible = "heating,measuring-point";
+		position = "top";
+		sensor = <&sim_temperature_top>;
+	};
+
+	measuring-point-middle {
+		compatible = "heating,measuring-point";
+		position = "middle";
+		sensor = <&sim_temperature_middle>;
+	};
+
+	measuring-point-bottom {
+		compatible = "heating,measuring-point";
+		position = "bottom";
+		sensor = <&sim_temperature_bottom>;
+	};
+};
 
 &flash0 {
 	partitions {
