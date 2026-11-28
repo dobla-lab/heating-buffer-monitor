@@ -116,11 +116,11 @@ static void sensor_task(void *p1, void *p2, void *p3)
 			r.temperatures[i] = take_temperature(i);
 		}
 
+		log_reading(&r);
 		rc = zbus_chan_pub(&reading, &r, K_SECONDS(1));
 		if (rc != 0) {
 			LOG_ERR("publishing the Reading failed (%d)", rc);
 		}
-		log_reading(&r);
 
 		next_ms += (int64_t)CONFIG_APP_READING_INTERVAL_S * MSEC_PER_SEC;
 		k_sleep(K_TIMEOUT_ABS_MS(next_ms));

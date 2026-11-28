@@ -57,6 +57,7 @@ static void storage_task(void *p1, void *p2, void *p3)
 		if (rc != 0) {
 			continue;
 		}
+		LOG_INF("Stored Reading %u (boot epoch %u)", stored.sequence, stored.boot_epoch);
 
 		rc = zbus_chan_pub(&reading_stored, &stored, K_SECONDS(1));
 		if (rc != 0) {
