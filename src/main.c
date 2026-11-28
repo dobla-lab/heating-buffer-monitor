@@ -13,7 +13,8 @@ BUILD_ASSERT(PARTITION_EXISTS(reading_buffer_partition),
 
 /*
  * Everything else runs in its own thread: the sensor task (lib/sensor_task.c)
- * takes a Reading every CONFIG_APP_READING_INTERVAL_S seconds.
+ * takes a Reading every CONFIG_APP_READING_INTERVAL_S seconds, and the storage
+ * task (lib/storage_task.c) stores it in the Reading Buffer.
  */
 int main(void)
 {

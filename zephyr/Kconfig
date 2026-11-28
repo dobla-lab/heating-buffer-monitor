@@ -37,6 +37,59 @@ config APP_SENSOR_TASK_PRIORITY
 
 endif # APP_SENSOR_TASK
 
+config APP_READING_BUFFER
+	bool "Reading Buffer"
+	default y if $(dt_nodelabel_exists,reading_buffer_partition)
+	select FLASH
+	select FLASH_MAP
+	select FLASH_PAGE_LAYOUT
+	select FCB
+	select SETTINGS
+	select NVS
+	help
+	  Keeps the Readings that are not yet Delivered in a flash circular
+	  buffer (FCB) on the reading_buffer_partition, the oldest overwritten
+	  when full. The boot epoch and the delivery cursor go to settings,
+	  stored with NVS on the zephyr,settings-partition (or the board's
+	  storage_partition).
+
+if APP_READING_BUFFER
+
+config APP_READING_BUFFER_MAX_SECTORS
+	int "Most flash sectors in the Reading Buffer"
+	default 256
+	help
+	  Size of the sector table: at least the number of erase blocks in
+	  the reading_buffer_partition (1 MiB of 4 KiB blocks: 256).
+
+config APP_STORAGE_TASK
+	bool "Storage task"
+	default y
+	select ZBUS
+	select ZBUS_MSG_SUBSCRIBER
+	help
+	  Stores every Reading published on the zbus channel `reading` in the
+	  Reading Buffer, then publishes it with its boot epoch and sequence
+	  number on `reading_stored` (ADR-0002).
+
+if APP_STORAGE_TASK
+
+config APP_STORAGE_TASK_STACK_SIZE
+	int "Storage task stack size"
+	default 2048
+	help
+	  Stack size of the storage task thread, in bytes.
+
+config APP_STORAGE_TASK_PRIORITY
+	int "Storage task priority"
+	default 7
+	help
+	  Preemptive thread priority of the storage task.
+
+endif # APP_STORAGE_TASK
+
+endif # APP_READING_BUFFER
+
 config SIM_TEMPERATURE
 	bool "Simulated temperature sensor (heating,sim-temperature)"
 	default y

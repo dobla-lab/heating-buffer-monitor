@@ -12,9 +12,24 @@ if(CONFIG_SIMULATED_TANK AND NOT CONFIG_ARCH_POSIX)
     "but CONFIG_SIMULATED_TANK is enabled for ${BOARD}.")
 endif()
 
+if(CONFIG_APP_SENSOR_TASK OR CONFIG_APP_STORAGE_TASK)
+  zephyr_library_named(app_channels)
+  zephyr_library_sources(${HBM_DIR}/lib/channels.c)
+endif()
+
 if(CONFIG_APP_SENSOR_TASK)
   zephyr_library_named(app_sensor_task)
   zephyr_library_sources(${HBM_DIR}/lib/sensor_task.c)
+endif()
+
+if(CONFIG_APP_READING_BUFFER)
+  zephyr_library_named(app_reading_buffer)
+  zephyr_library_sources(${HBM_DIR}/lib/reading_buffer.c)
+endif()
+
+if(CONFIG_APP_STORAGE_TASK)
+  zephyr_library_named(app_storage_task)
+  zephyr_library_sources(${HBM_DIR}/lib/storage_task.c)
 endif()
 
 if(CONFIG_SIMULATED_TANK)

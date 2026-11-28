@@ -1,0 +1,15 @@
+/*
+ * A Reading Buffer of four 4 KiB sectors in native_sim's free upper flash, so
+ * that a test fills it and wraps around in a few hundred Readings. Settings
+ * stay on the board's storage_partition.
+ */
+
+&flash0 {
+	partitions {
+		reading_buffer_partition: partition@100000 {
+			compatible = "zephyr,mapped-partition";
+			label = "reading-buffer";
+			reg = <0x00100000 DT_SIZE_K(16)>;
+		};
+	};
+};

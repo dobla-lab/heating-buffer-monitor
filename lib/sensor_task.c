@@ -20,8 +20,6 @@
 
 LOG_MODULE_REGISTER(sensor_task, LOG_LEVEL_INF);
 
-ZBUS_CHAN_DEFINE(reading, struct reading, NULL, NULL, ZBUS_OBSERVERS_EMPTY, ZBUS_MSG_INIT(0));
-
 #define IS_AT(node, pos) +(DT_ENUM_IDX(node, position) == (pos))
 #define COUNT_AT(pos) (0 DT_FOREACH_STATUS_OKAY_VARGS(heating_measuring_point, IS_AT, pos))
 
