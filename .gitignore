@@ -1,0 +1,12 @@
+# Zephyr / west build output
+build/
+twister-out*/
+flash.bin
+
+# Local secrets (Wi-Fi, broker credentials)
+*.secrets.conf
+secrets.conf
+
+# Editor / OS
+.DS_Store
+.vscode/
