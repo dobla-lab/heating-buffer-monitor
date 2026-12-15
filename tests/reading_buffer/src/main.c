@@ -173,6 +173,45 @@ ZTEST(reading_buffer, test_a_full_reading_buffer_overwrites_the_oldest_readings)
 	zassert_equal(expected, MORE_THAN_FIT + 1, "the newest Reading was the last one");
 }
 
+/*
+ * Readings Delivered before the wrap-around. Few enough that they, and the
+ * next Reading, sit in the first sector (one holds about 170), so that the
+ * search stops in the sector the wrap-around overwrites first.
+ */
+#define DELIVERED_BEFORE_WRAP 50
+#define FIRST_UNDELIVERED     (DELIVERED_BEFORE_WRAP + 1)
+
+ZTEST(reading_buffer, test_after_delivering_and_wrapping_around_the_oldest_undelivered_is_right)
+{
+	struct stored_reading oldest;
+	uint32_t expected;
+
+	/* Deliver the first Readings, so the search has moved past them. */
+	for (int i = 1; i <= DELIVERED_BEFORE_WRAP; i++) {
+		append(i, NULL);
+	}
+	while (reading_buffer_oldest_undelivered(&oldest) == 0) {
+		zassert_ok(reading_buffer_mark_delivered(&oldest));
+	}
+
+	/* Store far more than fits, so the first sector is overwritten. */
+	for (int i = FIRST_UNDELIVERED; i <= MORE_THAN_FIT; i++) {
+		append(i, NULL);
+	}
+
+	zassert_ok(reading_buffer_oldest_undelivered(&oldest));
+	expected = oldest.sequence;
+	zassert_true(expected > FIRST_UNDELIVERED, "the first sector is overwritten");
+	while (reading_buffer_oldest_undelivered(&oldest) == 0) {
+		zassert_equal(oldest.sequence, expected);
+		zassert_equal(oldest.reading.temperatures[MEASURING_POINT_TOP].centi_celsius,
+			      (int16_t)expected);
+		zassert_ok(reading_buffer_mark_delivered(&oldest));
+		expected++;
+	}
+	zassert_equal(expected, MORE_THAN_FIT + 1, "the newest Reading was the last one");
+}
+
 ZTEST(reading_buffer, test_after_a_restart_on_a_full_reading_buffer_the_sequence_goes_on)
 {
 	struct stored_reading oldest_before, oldest_after, next;

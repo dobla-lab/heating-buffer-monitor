@@ -53,6 +53,14 @@ static uint32_t next_sequence;
 /* The delivery cursor: the newest Delivered Reading. */
 static struct reading_id delivered;
 
+/*
+ * Where the search for the oldest undelivered Reading goes on from: every
+ * entry up to and including this one is Delivered (or not a stored Reading),
+ * so a drain reads each entry only a couple of times instead of scanning
+ * from the oldest on every call. fe_sector NULL: start at the oldest entry.
+ */
+static struct fcb_entry scan_from;
+
 /* Kept in settings: the newest boot epoch and the delivery cursor. */
 #define SETTINGS_SUBTREE "reading_buffer"
 static uint32_t saved_epoch;
@@ -246,6 +254,8 @@ int reading_buffer_init(void)
 		goto out;
 	}
 
+	scan_from = (struct fcb_entry){0};
+
 	rc = resume_sequence();
 	if (rc != 0) {
 		LOG_ERR("saving the boot epoch failed (%d)", rc);
@@ -272,6 +282,9 @@ int reading_buffer_append(const struct reading *r, struct stored_reading *stored
 	rc = fcb_append(&fcb, sizeof(rec), &loc);
 	if (rc == -ENOSPC) {
 		/* Full: drop the sector with the oldest Readings and go on. */
+		if (scan_from.fe_sector == fcb.f_oldest) {
+			scan_from = (struct fcb_entry){0};
+		}
 		rc = fcb_rotate(&fcb);
 		if (rc == 0) {
 			rc = fcb_append(&fcb, sizeof(rec), &loc);
@@ -300,17 +313,19 @@ out:
 
 int reading_buffer_oldest_undelivered(struct stored_reading *out)
 {
-	struct fcb_entry loc = {0};
+	struct fcb_entry loc;
 	int rc;
 
 	k_mutex_lock(&lock, K_FOREVER);
 
 	rc = -ENOENT;
+	loc = scan_from;
 	while (fcb_getnext(&fcb, &loc) == 0) {
 		if (read_entry(&loc, out) == 0 && !is_delivered(out)) {
 			rc = 0;
 			break;
 		}
+		scan_from = loc;
 	}
 
 	k_mutex_unlock(&lock);
