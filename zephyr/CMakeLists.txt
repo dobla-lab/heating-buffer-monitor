@@ -22,6 +22,12 @@ if(CONFIG_APP_SENSOR_TASK)
   zephyr_library_sources(${HBM_DIR}/lib/sensor_task.c)
 endif()
 
+if(CONFIG_APP_WALL_CLOCK)
+  zephyr_library_named(app_wall_clock)
+  zephyr_library_sources(${HBM_DIR}/lib/wall_clock.c)
+  zephyr_library_sources_ifdef(CONFIG_APP_WALL_CLOCK_SNTP ${HBM_DIR}/lib/wall_clock_sntp.c)
+endif()
+
 if(CONFIG_APP_READING_BUFFER)
   zephyr_library_named(app_reading_buffer)
   zephyr_library_sources(${HBM_DIR}/lib/reading_buffer.c)

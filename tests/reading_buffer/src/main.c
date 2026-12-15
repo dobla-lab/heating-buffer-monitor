@@ -66,6 +66,25 @@ ZTEST(reading_buffer, test_a_stored_reading_is_the_oldest_undelivered)
 		      "bottom is missing");
 }
 
+/* 2026-12-15 08:05:00 UTC, a 5-minute mark. */
+#define SOME_TIMESTAMP 1797321900LL
+
+ZTEST(reading_buffer, test_a_stored_reading_keeps_its_timestamp_across_a_restart)
+{
+	struct stored_reading stored, oldest;
+	struct reading r = reading_with_top(6000);
+
+	r.timestamp = SOME_TIMESTAMP;
+	zassert_ok(reading_buffer_append(&r, &stored));
+	zassert_equal(stored.reading.timestamp, SOME_TIMESTAMP);
+
+	zassert_ok(reading_buffer_init(), "restart");
+
+	zassert_ok(reading_buffer_oldest_undelivered(&oldest));
+	zassert_equal(oldest.reading.timestamp, SOME_TIMESTAMP, "timestamp %lld",
+		      (long long)oldest.reading.timestamp);
+}
+
 ZTEST(reading_buffer, test_readings_come_out_oldest_first_until_all_are_delivered)
 {
 	struct stored_reading oldest;

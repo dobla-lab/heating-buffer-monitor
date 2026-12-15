@@ -7,10 +7,12 @@ config APP_SENSOR_TASK
 	default y if DT_HAS_HEATING_MEASURING_POINT_ENABLED
 	select SENSOR
 	select ZBUS
+	select APP_WALL_CLOCK
 	help
-	  Takes a Reading of every heating,measuring-point node at each
-	  interval and publishes it on the zbus channel `reading`. The build
-	  fails unless there is exactly one Measuring Point per position.
+	  Once the wall clock is synced, takes a Reading of every
+	  heating,measuring-point node at each interval mark and publishes it
+	  on the zbus channel `reading`. The build fails unless there is
+	  exactly one Measuring Point per position.
 
 if APP_SENSOR_TASK
 
@@ -22,6 +24,8 @@ config APP_READING_INTERVAL_S
 	help
 	  Seconds between two Readings: 300 (5 minutes) on the hardware, 10
 	  in the Simulation, where the Simulated Tank's time runs faster.
+	  Readings are taken at wall-clock multiples of it (UTC), e.g. at
+	  08:00, 08:05, 08:10.
 
 config APP_SENSOR_TASK_STACK_SIZE
 	int "Sensor task stack size"
@@ -36,6 +40,63 @@ config APP_SENSOR_TASK_PRIORITY
 	  Preemptive thread priority of the sensor task.
 
 endif # APP_SENSOR_TASK
+
+config APP_WALL_CLOCK
+	bool "Wall clock"
+	select EVENTS
+	help
+	  Sets the system's realtime clock to UTC from a time source at boot,
+	  retrying until it answers, and again every
+	  APP_WALL_CLOCK_RESYNC_S seconds. Readings are stamped with it.
+
+if APP_WALL_CLOCK
+
+config APP_WALL_CLOCK_SNTP
+	bool "SNTP as the time source"
+	default y
+	depends on NETWORKING
+	select SNTP
+	help
+	  Asks APP_WALL_CLOCK_SNTP_SERVER. Without it the application must
+	  provide wall_clock_source_query() itself, as the tests do.
+
+config APP_WALL_CLOCK_SNTP_SERVER
+	string "SNTP server"
+	default "pool.ntp.org"
+	depends on APP_WALL_CLOCK_SNTP
+
+config APP_WALL_CLOCK_SNTP_TIMEOUT_MS
+	int "SNTP query timeout in milliseconds"
+	default 5000
+	depends on APP_WALL_CLOCK_SNTP
+
+config APP_WALL_CLOCK_RETRY_S
+	int "Seconds before asking again after a failed query"
+	default 30
+	range 1 86400
+
+config APP_WALL_CLOCK_RESYNC_S
+	int "Seconds between two syncs"
+	default 86400
+	range 60 604800
+	help
+	  The default resyncs daily.
+
+config APP_WALL_CLOCK_STACK_SIZE
+	int "Wall clock thread stack size"
+	default 4096 if APP_WALL_CLOCK_SNTP
+	default 1024
+	help
+	  Stack size of the wall clock thread, in bytes; SNTP resolves the
+	  server's name on it.
+
+config APP_WALL_CLOCK_PRIORITY
+	int "Wall clock thread priority"
+	default 7
+	help
+	  Preemptive thread priority of the wall clock thread.
+
+endif # APP_WALL_CLOCK
 
 config APP_READING_BUFFER
 	bool "Reading Buffer"

@@ -18,8 +18,13 @@ struct measuring_point_temperature {
 	bool valid;
 };
 
-/* A Reading: the temperatures at all Measuring Points, indexed by position. */
+/*
+ * A Reading: the temperatures at all Measuring Points, indexed by position, and
+ * the wall-clock moment they were taken.
+ */
 struct reading {
+	/* UTC, in seconds since the Unix epoch. */
+	int64_t timestamp;
 	struct measuring_point_temperature temperatures[MEASURING_POINT_COUNT];
 };
 

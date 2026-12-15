@@ -21,14 +21,19 @@ LOG_MODULE_REGISTER(reading_buffer, LOG_LEVEL_INF);
 
 #define READING_BUFFER_ID PARTITION_ID(reading_buffer_partition)
 
-/* "RBF1"; a different record format needs a new magic or f_version. */
-#define READING_BUFFER_MAGIC 0x52424631
-#define RECORD_VERSION       1
+/*
+ * "RBF2". A different record format needs a new magic: fcb_init() checks only
+ * the magic, not f_version, and a sector with another magic counts as foreign
+ * data, which reading_buffer_init() erases.
+ */
+#define READING_BUFFER_MAGIC 0x52424632
+#define RECORD_VERSION       2
 
 /* A stored Reading on flash: little-endian, no padding. */
 struct record {
 	uint8_t boot_epoch[4];
 	uint8_t sequence[4];
+	uint8_t timestamp[8];
 	uint8_t centi_celsius[MEASURING_POINT_COUNT][2];
 	uint8_t valid_mask;
 } __packed;
@@ -86,6 +91,7 @@ static void encode(const struct stored_reading *s, struct record *rec)
 {
 	sys_put_le32(s->boot_epoch, rec->boot_epoch);
 	sys_put_le32(s->sequence, rec->sequence);
+	sys_put_le64((uint64_t)s->reading.timestamp, rec->timestamp);
 	rec->valid_mask = 0;
 	for (int i = 0; i < MEASURING_POINT_COUNT; i++) {
 		const struct measuring_point_temperature *t = &s->reading.temperatures[i];
@@ -101,6 +107,7 @@ static void decode(const struct record *rec, struct stored_reading *s)
 {
 	s->boot_epoch = sys_get_le32(rec->boot_epoch);
 	s->sequence = sys_get_le32(rec->sequence);
+	s->reading.timestamp = (int64_t)sys_get_le64(rec->timestamp);
 	for (int i = 0; i < MEASURING_POINT_COUNT; i++) {
 		struct measuring_point_temperature *t = &s->reading.temperatures[i];
 

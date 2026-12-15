@@ -1,13 +1,18 @@
 /*
  * SPDX-License-Identifier: Apache-2.0
  *
- * Sensor task: at each interval, takes the temperature at every Measuring
- * Point and publishes one Reading on the zbus channel `reading`. A Measuring
- * Point whose temperature cannot be taken is missing from the Reading; the
- * Reading is still published.
+ * Sensor task: once the wall clock is synced, takes the temperature at every
+ * Measuring Point at each interval mark (a UTC multiple of the interval) and
+ * publishes one Reading, stamped with that mark, on the zbus channel
+ * `reading`. A Measuring Point whose temperature cannot be taken is missing
+ * from the Reading; the Reading is still published.
  */
 
+/* For gmtime_r(). */
+#define _POSIX_C_SOURCE 200809L
+
 #include <stdlib.h>
+#include <time.h>
 
 #include <zephyr/devicetree.h>
 #include <zephyr/drivers/sensor.h>
@@ -17,6 +22,7 @@
 #include <zephyr/zbus/zbus.h>
 
 #include <app/reading.h>
+#include <app/wall_clock.h>
 
 LOG_MODULE_REGISTER(sensor_task, LOG_LEVEL_INF);
 
@@ -97,7 +103,27 @@ static void log_reading(const struct reading *r)
 		}
 	}
 
-	LOG_INF("Reading: %s", text);
+	time_t t = (time_t)r->timestamp;
+	struct tm utc;
+
+	gmtime_r(&t, &utc);
+	LOG_INF("Reading at %02d:%02d:%02d UTC: %s", utc.tm_hour, utc.tm_min, utc.tm_sec, text);
+}
+
+/*
+ * The interval mark (UTC seconds) of the next Reading: the first one after
+ * now_ms, except that last_mark is not taken twice when a resync set the clock
+ * back by less than an interval. A clock set back further is followed.
+ */
+static int64_t next_mark(int64_t now_ms, int64_t last_mark)
+{
+	const int64_t interval_ms = (int64_t)CONFIG_APP_READING_INTERVAL_S * MSEC_PER_SEC;
+	int64_t mark = (now_ms / interval_ms + 1) * interval_ms / MSEC_PER_SEC;
+
+	if (mark == last_mark) {
+		mark += CONFIG_APP_READING_INTERVAL_S;
+	}
+	return mark;
 }
 
 static void sensor_task(void *p1, void *p2, void *p3)
@@ -106,11 +132,18 @@ static void sensor_task(void *p1, void *p2, void *p3)
 	ARG_UNUSED(p2);
 	ARG_UNUSED(p3);
 
-	int64_t next_ms = k_uptime_get();
+	int64_t last_mark = 0;
+
+	LOG_INF("waiting for the wall clock");
+	(void)wall_clock_wait_synced(K_FOREVER);
 
 	while (true) {
 		struct reading r;
 		int rc;
+
+		r.timestamp = next_mark(wall_clock_now_ms(), last_mark);
+		last_mark = r.timestamp;
+		k_sleep(K_MSEC(MAX(r.timestamp * MSEC_PER_SEC - wall_clock_now_ms(), 0)));
 
 		for (int i = 0; i < MEASURING_POINT_COUNT; i++) {
 			r.temperatures[i] = take_temperature(i);
@@ -121,9 +154,6 @@ static void sensor_task(void *p1, void *p2, void *p3)
 		if (rc != 0) {
 			LOG_ERR("publishing the Reading failed (%d)", rc);
 		}
-
-		next_ms += (int64_t)CONFIG_APP_READING_INTERVAL_S * MSEC_PER_SEC;
-		k_sleep(K_TIMEOUT_ABS_MS(next_ms));
 	}
 }
 
