@@ -23,7 +23,8 @@
  * epoch and the delivery cursor (the newest Delivered Reading) are kept in
  * settings.
  *
- * All functions are thread-safe.
+ * All functions are thread-safe. Until reading_buffer_init() has succeeded,
+ * the others fail with -ENODEV.
  */
 
 struct stored_reading {

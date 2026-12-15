@@ -37,7 +37,15 @@ Flash from the macOS host over USB (the image goes at offset 0, Simple Boot):
 esptool --chip esp32s3 --port /dev/cu.usbmodem* write_flash 0x0 build/esp32s3/zephyr/zephyr.bin
 ```
 
-The Simulation reaches the network through the container (native offloaded sockets) and takes its first **Reading** only once it has the time from `pool.ntp.org`, so it needs internet access; without it, it retries every 30 s. Then a **Reading** is taken and logged at every 10 s mark of UTC; the **Simulated Tank**'s time runs 30× faster than uptime, so that is 5 minutes of tank time. Its shell is on a pseudo-terminal (the simulator prints which one); start it with `-uart_stdinout` to type into the simulator's own terminal instead.
+The Simulation reaches the network through the container (native offloaded sockets) and takes its first **Reading** only once it has the time from `pool.ntp.org`, so it needs internet access; without it, it retries every 30 s. Then a **Reading** is taken and logged at every 10 s mark of UTC; the **Simulated Tank**'s time runs 30× faster than uptime, so that is 5 minutes of tank time. Each stored **Reading** is then delivered to the **Broker** on `heating/heating_buffer_020000000001/reading` (the Simulation's fixed device id), oldest first: while the **Broker** is unreachable they wait in the **Reading Buffer** and follow once it is back. The **Broker** needs the credentials from `secrets.conf` (see below). To watch them arrive:
+
+```sh
+docker compose exec mosquitto sh -c 'mosquitto_sub -u "$MQTT_USERNAME" -P "$MQTT_PASSWORD" -t "heating/#" -v'
+```
+
+The variables are expanded inside the Mosquitto container, so the command uses the credentials the Broker was started with.
+
+The Simulation's shell is on a pseudo-terminal (the simulator prints which one); start it with `-uart_stdinout` to type into the simulator's own terminal instead.
 
 ```
 tank set middle 50        # set a Measuring Point's temperature once

@@ -42,6 +42,9 @@ static struct flash_sector sectors[CONFIG_APP_READING_BUFFER_MAX_SECTORS];
 static struct fcb fcb;
 static K_MUTEX_DEFINE(lock);
 
+/* Set by a successful reading_buffer_init(); until then every call fails. */
+static bool mounted;
+
 struct reading_id {
 	uint32_t boot_epoch;
 	uint32_t sequence;
@@ -221,6 +224,7 @@ int reading_buffer_init(void)
 
 	k_mutex_lock(&lock, K_FOREVER);
 
+	mounted = false;
 	rc = load_settings();
 	if (rc != 0) {
 		goto out;
@@ -262,6 +266,7 @@ int reading_buffer_init(void)
 	}
 
 out:
+	mounted = (rc == 0);
 	k_mutex_unlock(&lock);
 	return rc;
 }
@@ -274,6 +279,11 @@ int reading_buffer_append(const struct reading *r, struct stored_reading *stored
 	int rc;
 
 	k_mutex_lock(&lock, K_FOREVER);
+
+	if (!mounted) {
+		rc = -ENODEV;
+		goto out;
+	}
 
 	s.boot_epoch = boot_epoch;
 	s.sequence = next_sequence;
@@ -318,9 +328,9 @@ int reading_buffer_oldest_undelivered(struct stored_reading *out)
 
 	k_mutex_lock(&lock, K_FOREVER);
 
-	rc = -ENOENT;
+	rc = mounted ? -ENOENT : -ENODEV;
 	loc = scan_from;
-	while (fcb_getnext(&fcb, &loc) == 0) {
+	while (mounted && fcb_getnext(&fcb, &loc) == 0) {
 		if (read_entry(&loc, out) == 0 && !is_delivered(out)) {
 			rc = 0;
 			break;
@@ -338,11 +348,15 @@ int reading_buffer_mark_delivered(const struct stored_reading *stored)
 	int rc;
 
 	k_mutex_lock(&lock, K_FOREVER);
-	rc = settings_save_one(SETTINGS_SUBTREE "/cursor", &cursor, sizeof(cursor));
-	if (rc == 0) {
-		delivered = cursor;
+	if (!mounted) {
+		rc = -ENODEV;
 	} else {
-		LOG_ERR("saving the delivery cursor failed (%d)", rc);
+		rc = settings_save_one(SETTINGS_SUBTREE "/cursor", &cursor, sizeof(cursor));
+		if (rc == 0) {
+			delivered = cursor;
+		} else {
+			LOG_ERR("saving the delivery cursor failed (%d)", rc);
+		}
 	}
 	k_mutex_unlock(&lock);
 	return rc;

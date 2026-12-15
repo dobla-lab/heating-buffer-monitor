@@ -38,6 +38,16 @@ if(CONFIG_APP_STORAGE_TASK)
   zephyr_library_sources(${HBM_DIR}/lib/storage_task.c)
 endif()
 
+if(CONFIG_APP_READING_MESSAGE)
+  zephyr_library_named(app_reading_message)
+  zephyr_library_sources(${HBM_DIR}/lib/reading_message.c)
+endif()
+
+if(CONFIG_APP_MQTT_SENDER)
+  zephyr_library_named(app_mqtt_sender)
+  zephyr_library_sources(${HBM_DIR}/lib/mqtt_sender.c)
+endif()
+
 if(CONFIG_SIMULATED_TANK)
   zephyr_library_named(simulated_tank)
   zephyr_library_sources(${HBM_DIR}/lib/simulated_tank/simulated_tank.c)

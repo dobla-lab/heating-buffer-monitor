@@ -147,9 +147,79 @@ config APP_STORAGE_TASK_PRIORITY
 	help
 	  Preemptive thread priority of the storage task.
 
+config APP_MQTT_SENDER
+	bool "MQTT sender"
+	default y
+	depends on APP_STORAGE_TASK
+	depends on NETWORKING
+	select APP_READING_MESSAGE
+	select MQTT_LIB
+	select NET_SOCKETS
+	select NET_TCP
+	select HWINFO if !BOARD_NATIVE_SIM
+	help
+	  Delivers the Reading Buffer to the Broker at APP_BROKER_HOST,
+	  oldest Reading first, with QoS 1; a Reading is marked Delivered on
+	  the Broker's PUBACK (ADR-0002). Starts at every (re)connect and on
+	  each announcement on `reading_stored`.
+
+if APP_MQTT_SENDER
+
+config APP_MQTT_SENDER_DRAIN_PACE_MS
+	int "Pause between two Readings of a backlog, in milliseconds"
+	default 100
+	range 0 60000
+	help
+	  Spaces out the Readings while a backlog is delivered, so the Broker
+	  and the network are not flooded after an outage. 100 ms delivers a
+	  full 30-day backlog (~8 640 Readings) in about a quarter of an hour.
+
+config APP_MQTT_SENDER_RESPONSE_TIMEOUT_S
+	int "Seconds to wait for the Broker's CONNACK or PUBACK"
+	default 10
+	range 1 300
+	help
+	  Without an answer in time, the connection is dropped and set up
+	  again.
+
+config APP_MQTT_SENDER_BACKOFF_MIN_S
+	int "First wait before connecting again, in seconds"
+	default 1
+	range 1 3600
+
+config APP_MQTT_SENDER_BACKOFF_MAX_S
+	int "Longest wait before connecting again, in seconds"
+	default 60
+	range 1 3600
+	help
+	  The wait doubles after every failed attempt, up to this. It starts
+	  over only after a connection that lasted at least this long; one
+	  that drops sooner counts as a failed attempt.
+
+config APP_MQTT_SENDER_STACK_SIZE
+	int "MQTT sender stack size"
+	default 4096
+	help
+	  Stack size of the MQTT sender thread, in bytes; it resolves the
+	  Broker's name on it.
+
+config APP_MQTT_SENDER_PRIORITY
+	int "MQTT sender priority"
+	default 7
+	help
+	  Preemptive thread priority of the MQTT sender.
+
+endif # APP_MQTT_SENDER
+
 endif # APP_STORAGE_TASK
 
 endif # APP_READING_BUFFER
+
+config APP_READING_MESSAGE
+	bool "Reading message"
+	help
+	  Turns a stored Reading into the device id, topic and JSON payload
+	  of its MQTT message (spec, MQTT contract).
 
 config SIM_TEMPERATURE
 	bool "Simulated temperature sensor (heating,sim-temperature)"
